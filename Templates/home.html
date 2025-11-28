@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route & Airport Manager</title>
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 40px;
+            background-color: #eef2f5;
+            display: flex;
+            justify-content: center;
+        }
+        .form-container {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-top: 0;
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box; 
+            font-size: 14px;
+        }
+        .btn-save {
+            width: 100%;
+            margin-top: 25px;
+            padding: 12px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .btn-save:hover {
+            background-color: #218838;
+        }
+
+        /* small inline button used next to labels */
+        .btn-inline {
+            display: inline-block;
+            padding: 6px 10px;
+            font-size: 12px;
+            line-height: 1;
+            border-radius: 6px;
+            border: 1px solid #007bff;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            text-decoration: none;
+            margin-left: 8px;
+        }
+        .btn-inline:focus { outline: 2px solid rgba(0,123,255,0.4); }
+
+        /* --- Link to open Modal --- */
+        .add-link {
+            font-size: 12px;
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+            float: right;
+            margin-top: -20px; /* Aligns with label */
+        }
+        .add-link:hover {
+            text-decoration: underline;
+        }
+
+        /* --- MODAL STYLES --- */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.5); /* Black w/ opacity */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto; /* 15% from the top and centered */
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 350px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 20px;
+        }
+        .close-btn:hover {
+            color: black;
+        }
+        .modal h3 {
+            margin-top: 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <h2>Add Route</h2>
+        <div style="display:flex; gap:12px; margin-bottom:18px; justify-content:space-between;">
+            <div style="flex:1; background:#fff3cd; border-radius:8px; padding:12px; border:1px solid #ffeeba; box-shadow:0 2px 4px rgba(0,0,0,0.03);">
+                <div style="font-size:12px; color:#856404; font-weight:700">Shortest Route</div>
+                {% if shortest %}
+                <div style="margin-top:6px; font-weight:600; color:#333">{{ shortest.source_airport_code.airport_code }} → {{ shortest.destination_airport_code }}</div>
+                <div style="font-size:12px; color:#6c757d; margin-top:4px">Duration: {{ shortest.duration }} </div>
+                {% else %}
+                <div style="margin-top:6px; color:#6c757d;">No routes yet</div>
+                {% endif %}
+            </div>
+
+            <div style="flex:1; background:#d1ecf1; border-radius:8px; padding:12px; border:1px solid #bee5eb; box-shadow:0 2px 4px rgba(0,0,0,0.03);">
+                <div style="font-size:12px; color:#0c5460; font-weight:700">Longest Route</div>
+                {% if longest %}
+                <div style="margin-top:6px; font-weight:600; color:#333">{{ longest.source_airport_code.airport_code }} → {{ longest.destination_airport_code }}</div>
+                <div style="font-size:12px; color:#6c757d; margin-top:4px">Duration: {{ longest.duration }} </div>
+                {% else %}
+                <div style="margin-top:6px; color:#6c757d;">No routes yet</div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <form id="routeForm" action="#" method="POST">
+            <div style="margin-top: 15px;">
+                <label for="from_loc" style="display:inline-block;">From</label>
+            </div>
+            
+            <select id="from_loc" name="from_loc" required onchange="handleFromChange(this.value)">
+                <option value="" disabled selected>Select starting point</option>
+                {% for a in airports %}
+                <option value="{{ a.id }}" data-code="{{ a.airport_code }}">({{ a.airport_code }})</option>
+                {% endfor %}
+            </select>
+
+            <label for="to_loc">To</label>
+            <input type="text" id="to_loc" name="to_loc" required>
+            
+
+            <label for="position">Position</label>
+            <input type="hidden" id="from_airport_code" name="from_airport_code" value="">
+            <select id="position" name="position" required>
+                <option value="" disabled selected>Select position</option>
+            </select>
+
+            <label for="distance">Distance (km)</label>
+            <input type="number" id="distance" name="distance" step="0.01" placeholder="0.00" required>
+
+            <button type="submit" class="btn-save">Save Route</button>
+            <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+                <button type="button" class="btn-inline" onclick="openModal()" aria-label="Find position / Add airport">Find Airport</button>
+            </div>
+            <div id="formMessage" style="margin-top:10px;font-size:13px;color:#333;display:none"></div>
+        </form>
+    </div>
+
+    <div id="airportModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h3>Find position for airport</h3>
+            <form id="airportFindForm">
+                <label>Airport</label>
+                <select id="modal_airport_select">
+                    <option value="" disabled selected>Select airport</option>
+                    {% for a in airports %}
+                    <option value="{{ a.id }}" data-code="{{ a.airport_code }}">({{ a.airport_code }})</option>
+                    {% endfor %}
+                </select>
+
+                <label>Position side</label>
+                <select id="modalPositionSide">
+                    <option value="LEFT">Left</option>
+                    <option value="RIGHT">Right</option>
+                </select>
+
+                <label>Position index (1 = first)</label>
+                <input id="modalPositionIndex" type="number" min="1" placeholder="e.g. 3">
+
+                <div id="airportFormMessage" style="display:none;margin-top:8px;font-size:13px"></div>
+
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                    <button type="button" class="btn-save" style="flex:1" onclick="findModalPosition()">Find</button>
+                    <button type="button" class="btn-save" style="flex:1; background:#007bff" onclick="closeModal()">Close</button>
+                </div>
+
+                <div id="modalFindResult" style="display:none; margin-top:10px; padding:8px; border-radius:6px; background:#f8f9fa; color:#111;"></div>
+            </form>
+        </div>
+
+
+    </div>
+
+    <script>
+        // Get the modal
+        var modal = document.getElementById("airportModal");
+
+        // Function to open the modal
+        function openModal(preselectAirportId) {
+            modal.style.display = "block";
+            // If caller passed an airport id, try to pre-select it in the modal select
+            try {
+                if (preselectAirportId) {
+                    const sel = document.getElementById('modal_airport_select');
+                    if (sel) {
+                        sel.value = String(preselectAirportId);
+                    }
+                }
+            } catch (e) {
+                console.error('openModal preselect failed', e);
+            }
+        }
+
+        // Function to close the modal
+        function closeModal() {
+            modal.style.display = "none";
+        }
+
+        // Close the modal if user clicks anywhere outside of the modal box
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+
+    <script>
+        function findModalPosition(){
+            const airportSelect = document.getElementById('modal_airport_select');
+            const airportId = airportSelect ? airportSelect.value : '';
+            const side = document.getElementById('modalPositionSide').value;
+            const index = document.getElementById('modalPositionIndex').value;
+            const messageEl = document.getElementById('airportFormMessage');
+            const resultEl = document.getElementById('modalFindResult');
+            messageEl.style.display = 'none';
+            resultEl.style.display = 'none';
+
+            if (!airportId) {
+                messageEl.style.display = 'block';
+                messageEl.style.color = '#721c24';
+                messageEl.textContent = 'Please select an airport.';
+                return;
+            }
+            if (!index || Number(index) < 1) {
+                messageEl.style.display = 'block';
+                messageEl.style.color = '#721c24';
+                messageEl.textContent = 'Provide a valid position index (1 or greater).';
+                return;
+            }
+
+            resultEl.style.display = 'block';
+            resultEl.textContent = 'Searching...';
+
+            fetch(`/api/find_position/?airport_id=${airportId}&side=${encodeURIComponent(side)}&index=${encodeURIComponent(index)}`)
+                .then(res => {
+                    if (res.status === 200) return res.json().then(body => ({ok:true, body}));
+                    return res.json().then(body => ({ok:false, status: res.status, body}));
+                })
+                .then(obj => {
+                    if (obj.ok) {
+                        const r = obj.body;
+                        resultEl.innerHTML = `<div>Destination: ${r.destination}</div><div>Position: ${r.position}</div><div>Duration: ${r.duration}</div>`;
+                        // add a button to use this result
+                        const useBtn = document.createElement('button');
+                        useBtn.className = 'btn-save';
+                        useBtn.style.marginTop = '8px';
+                        useBtn.textContent = 'Use this';
+                        useBtn.onclick = function(){ useFoundRoute(airportId, r); };
+                        resultEl.appendChild(useBtn);
+                    } else {
+                        resultEl.style.color = '#721c24';
+                        resultEl.textContent = obj.body && obj.body.error ? obj.body.error : 'Not found';
+                    }
+                })
+                .catch(err => {
+                    resultEl.style.color = '#721c24';
+                    resultEl.textContent = 'Network error: '+err.message;
+                });
+        }
+
+        function useFoundRoute(airportId, routeObj){
+            // set main form values: from_loc, from_airport_code, to_loc, position
+            const fromSel = document.getElementById('from_loc');
+            fromSel.value = String(airportId);
+            // update hidden code field
+            const selectedOpt = fromSel.selectedOptions[0];
+            if (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.code){
+                document.getElementById('from_airport_code').value = selectedOpt.dataset.code;
+            }
+            // set destination text
+            document.getElementById('to_loc').value = routeObj.destination || '';
+
+            // populate positions for this airport (same logic as handleFromChange) and select matching position
+            const positionDropdown = document.getElementById('position');
+            positionDropdown.innerHTML = '<option value="" disabled selected>Loading positions…</option>';
+            positionDropdown.disabled = true;
+
+            fetch(`/api/positions/?airport_id=${airportId}`)
+                .then(res => res.json())
+                .then(data => {
+                    positionDropdown.innerHTML = '';
+                    if (!data.positions || data.positions.length === 0) {
+                        positionDropdown.innerHTML = '<option value="" disabled selected>No positions available</option>';
+                        positionDropdown.disabled = true;
+                        return;
+                    }
+                    const prompt = document.createElement('option');
+                    prompt.value = '';
+                    prompt.disabled = true;
+                    prompt.selected = true;
+                    prompt.textContent = 'Select position';
+                    positionDropdown.appendChild(prompt);
+
+                    let chosenValue = null;
+                    data.positions.forEach(pos => {
+                        const opt = document.createElement('option');
+                        opt.value = pos.id;
+                        opt.textContent = pos.label;
+                        positionDropdown.appendChild(opt);
+                        if (pos.label && pos.label.toUpperCase() === (routeObj.position||'').toUpperCase()) {
+                            chosenValue = pos.id;
+                        }
+                    });
+                    positionDropdown.disabled = false;
+                    // if we found a matching label, select it
+                    if (chosenValue !== null) {
+                        positionDropdown.value = chosenValue;
+                    }
+                })
+                .catch(err => console.error('Failed to populate positions for useFoundRoute:', err));
+
+            // close the modal after using
+            setTimeout(closeModal, 400);
+        }
+    </script>
+
+    <script>
+        // Single change handler for the "From" dropdown. Called from the onchange attribute.
+        function handleFromChange(selectedValue) {
+            console.log("User selected airport id:", selectedValue);
+
+            const positionDropdown = document.getElementById("position");
+
+            // If the value is falsy, reset to placeholder and leave disabled
+            if (!selectedValue) {
+                positionDropdown.innerHTML = '<option value="" disabled selected>Select position</option>';
+                positionDropdown.disabled = true;
+                return;
+            }
+
+            // Show a loading placeholder while the API responds
+            positionDropdown.innerHTML = '<option value="" disabled selected>Loading positions…</option>';
+            positionDropdown.disabled = true;
+
+            fetch(`/api/positions/?airport_id=${selectedValue}`)
+                .then(res => res.json())
+                .then(data => {
+                    // Clear loading/placeholder content
+                    positionDropdown.innerHTML = '';
+
+                    if (!data.positions || data.positions.length === 0) {
+                        positionDropdown.innerHTML = '<option value="" disabled selected>No positions available</option>';
+                        positionDropdown.disabled = true;
+                        return;
+                    }
+
+                    // Add a select prompt
+                    const prompt = document.createElement('option');
+                    prompt.value = '';
+                    prompt.disabled = true;
+                    prompt.selected = true;
+                    prompt.textContent = 'Select position';
+                    positionDropdown.appendChild(prompt);
+
+                    data.positions.forEach(pos => {
+                        const opt = document.createElement("option");
+                        opt.value = pos.id;
+                        opt.textContent = pos.label;
+                        positionDropdown.appendChild(opt);
+                    });
+                    positionDropdown.disabled = false;
+                })
+                .catch(err => {
+                    console.error('Failed to load positions:', err);
+                });
+        }
+    </script>
+
+    <script>
+        // Handle form submit via AJAX and include CSRF token
+        (function(){
+            function getCookie(name) {
+                const value = `; ${document.cookie}`;
+                const parts = value.split(`; ${name}=`);
+                if (parts.length === 2) return parts.pop().split(';').shift();
+            }
+
+            const form = document.getElementById('routeForm');
+            const message = document.getElementById('formMessage');
+
+            form.addEventListener('submit', function(e){
+                e.preventDefault();
+                message.style.display = 'none';
+
+                // include the selected option's airport code so backend can create/ensure it exists
+                const selectedFromOption = document.getElementById('from_loc').selectedOptions[0];
+                const fromAirportCode = selectedFromOption ? selectedFromOption.dataset.code || '' : '';
+
+                const data = {
+                    from_loc: document.getElementById('from_loc').value,
+                    to_loc: document.getElementById('to_loc').value,
+                    from_airport_code: fromAirportCode,
+                    position: document.getElementById('position').value,
+                    distance: document.getElementById('distance').value,
+                };
+
+                const csrftoken = getCookie('csrftoken');
+
+                fetch('/api/routes/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken || ''
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(res => res.json().then(json => ({status: res.status, body: json})))
+                .then(obj => {
+                    if (obj.status >= 200 && obj.status < 300) {
+                        message.style.display = 'block';
+                        message.style.color = '#155724';
+                        message.textContent = 'Route saved successfully (id: ' + obj.body.route_id + ')';
+                        // reset form values
+                        form.reset();
+                        // disable position until airport selected again
+                        document.getElementById('position').innerHTML = '<option value="" disabled selected>Select position</option>';
+                        document.getElementById('position').disabled = true;
+                        // refresh page after short delay so user can read the success message
+                        setTimeout(function(){
+                            window.location.reload();
+                        }, 600);
+                            } else {
+                                // If destination exists, show a helpful actionable message
+                                const err = obj.body && obj.body.error ? obj.body.error : 'Failed to save route';
+                                message.style.display = 'block';
+                                message.style.color = '#721c24';
+                                // If backend returned existing airport details, give a helpful suggestion
+                                if (obj.status === 409 && obj.body && obj.body.existing_airport) {
+                                    const ex = obj.body.existing_airport;
+                                    message.innerHTML = `<div>${err}. That airport already exists as <strong>${ex.airport_code}</strong>.</div>`;
+                                    // add an action button to open the modal with the existing airport selected
+                                    // const btn = document.createElement('button');
+                                    // btn.type = 'button';
+                                    // btn.className = 'btn-inline';
+                                    // btn.style.marginTop = '8px';
+                                    // btn.textContent = 'Open Find Position';
+                                    // btn.onclick = function(){ openModal(ex.id); };
+                                    // message.appendChild(btn);
+                                } else {
+                                    message.textContent = err;
+                                }
+                            }
+                })
+                .catch(err => {
+                    message.style.display = 'block';
+                    message.style.color = '#721c24';
+                    message.textContent = 'Network error: ' + err.message;
+                });
+            });
+        })();
+    </script>
+
+
+</body>
+</html>
